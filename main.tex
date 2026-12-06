@@ -1,0 +1,644 @@
+\documentclass{article}
+
+\input{macros}
+
+\begin{document}
+\title{Machine Learning with Random Projections\\Level H/6, Credit 20}
+\author{Takunda Chininga, Zachary Lee, Litian Liu\\Supervisor: Dr Henry Reeve}
+
+\date{15 November 2024}
+
+\maketitle
+\newpage
+\section{Acknowledgement of Sources}
+
+Acknowledgement of Sources For all ideas taken from other sources (books, articles, internet), the source of the ideas is mentioned in the main text and fully referenced at the end of the report. All material which is quoted essentially word-for-word from other sources is given in quotation marks and referenced. Pictures and diagrams copied from the internet or other sources are labelled with a reference to the web page or book, article etc. Signed \textbf{Takunda Chininga, Zachary Lee, Litian Liu} Date \textbf{15/11/2024}
+\newpage
+\begin{abstract}
+\noindent
+This report examines the Johnson-Lindenstrauss Lemma, a key method for dimensionality reduction, demonstrating that random projections can preserve pairwise distances in high-dimensional spaces with minimal distortion. We explore its theoretical foundations and applications in data science, where high-dimensional data poses computational challenges. We provide an intuitive proof of the lemma, highlighting the probabilistic techniques used to preserve the geometric structure. Finally, we discuss its applications in machine learning, image processing, and approximate nearest-neighbour search, emphasising its advantages and limitations.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+
+The Johnson-Lindenstrauss Lemma (JL Lemma) provides an efficient way to reduce the dimensionality of high-dimensional data while approximately preserving pairwise distances. This non-adaptive process does not depend on the data itself, and the dimension does not affect the result.
+
+High-dimensional data in fields such as machine learning and data science often leads to the "curse of dimensionality," increasing computational costs and complexity. The JL Lemma addresses this by showing that any set of points in Euclidean space can be projected into a lower-dimensional space without significantly distorting distances. Specifically, it shows that $n$ points in $\mathbb{R}^d$ can be embedded in a space of dimension $k = O(\log n / \epsilon^2)$, preserving distances within a factor of $(1 \pm \epsilon)$ for any $0 < \epsilon < 1$. [1]
+
+The JL Lemma leverages randomness to create embeddings that preserve distances with high probability. This probabilistic approach has inspired further developments in both theory and practice. "Later adaptations, including those by Frankl, Maehara, Indyk, and Motwani, have expanded the lemma’s applicability, incorporating randomised algorithms and even deterministic methods."[1]
+
+The JL Lemma is applied in many areas such as approximate nearest-neighbour search, data compression, and image processing. In machine learning, it enables the efficient processing of large datasets without compromising data structure, while in image processing, it reduces the dimensionality of high-resolution images while preserving spatial relationships.
+
+This report explores the theoretical foundations and practical applications of the JL Lemma in data science. We first state the lemma and explain its significance, then provide a breakdown of an elementary proof, and finally discuss its applications.
+
+Our approach includes:
+
+\begin{itemize}
+    \item \textbf{Statement of the JL Lemma}: Formally state the lemma and explain its significance in data science.
+    \item \textbf{Elementary Proof}: Analysing a proof of the JL Lemma, focusing on the intuition and probabilistic methods used.
+    \item \textbf{Applications in Data Science}: Exploring practical applications such as machine learning, image processing, and approximate nearest-neighbour search.
+\end{itemize}
+We also discuss the limitations of the JL Lemma, including the randomness of its embeddings and trade-offs in distance preservation.
+
+This report aims to bridge the gap between theory and practice, showcasing how the JL Lemma provides efficient solutions for working with large, high-dimensional datasets.
+
+\section{Background and Preliminaries}
+
+The Johnson-Lindenstrauss is a fundamental result in high-dimensional geometry and probabilistic analysis. Before we go into the Lemma, we must elaborate on the key tools and concepts used within our proof. Random projections, concentration inequalities and principles of dimensionality reduction. 
+
+\subsection{Random Projections}
+
+The central idea of the Johnson Lindenstrauss involves projecting high-dimensional data into a lower-dimensional space using a random linear map. A random projection is a linear transformation defined by a matrix. Let $A\in\mathbb{R}^{k\times d}$ be a matrix representing a Gaussian random projection where $k$ is the target dimension and $d$ is the original dimension. The entries of $A$ are independent random variables drawn from $\mathcal{N}(0,1)$. The projection of  a vector $x\in\mathbb{R}^{d}$ into a lower-dimensional space $\mathbb{R}^k$ is given by:
+\begin{equation}
+x^\prime_k = A_{k\times d}x_d
+\end{equation}
+
+\subsection{Intuition Behind the JL Lemma} [2][14]
+
+The Johnson-Lindenstrauss asserts that random projections of high-dimensional points into lower-dimensional spaces preserve pairwise distances, up to a small multiplicative factor, with high probability. The core intuition behind this result arises from two key concepts in high-dimensional geometry: \textbf{Concentration of measure }and \textbf{Lipschitz continuity}.
+
+\subsubsection{Concentration of Measure}
+In high-dimensional spaces, the concentration of measure explains why random projections can preserve distances. This phenomenon describes how random variables in high dimensions tend to cluster around their mean. Concentration inequalities, like the \textbf{Chernoff bound} or \textbf{Markov's inequality}, formalise this by bounding the probability of significant deviations from the mean.
+
+To understand the concentration of measure geometrically, consider the following. As the dimension $d$ of a Euclidean space increases, the volume of the space grows exponentially, but most of this volume becomes concentrated in a thin shell around the sphere's surface, the coordinates of the points are nearly orthogonal to each other, and distances between points do not vary wildly. 
+
+When we project high-dimensional vectors onto lower-dimensional spaces, the projection tends to preserve distances because most of the "information" in high-dimensional vectors is concentrated in a relatively small subspace. This means that random projections, will not distort the distances between points by a significant amount with high probability just as the Johnson-Lindenstrauss states. 
+
+To illustrate concentration, let's consider a random projection of a vector $x\in\mathbb{R}^d$ onto a lower-dimensional space $\mathbb{R}^k$. For a random projection matrix $A\in\mathbb{R}^{k\times d}$, the distance between the projections of two points $x_i, x_j\in\mathbb{R}^d$ is given by:
+\begin{equation}
+    ||Ax_i - Ax_j|| = \sqrt{\sum_{l=1}^{k}(a_{l}^{T}x_i - a_{l}^{T}x_{j})^2},
+\end{equation}
+where $a_l$ are the rows of A, typically drawn from a distribution like the standard Gaussian $\mathcal{N}(0,1)$.
+
+By concentration of measure, the sum of squared terms $(a_{l}^{T}x_i - a_{l}^{T}x_{j})^2$ tends to be concentrated around its mean value. As the number of dimensions grows, the variance of the projection becomes smaller, and the projection error decreases. Hence, the total distance $||Ax_i - Ax_j||$ will deviate from its original distance $||x_i - x_j||$ by at most a small factor, with high probability.
+
+\subsubsection{Lipschitz Continuity and the Johnson-Lindenstrauss Lemma}
+
+The Johnson-Lindenstrauss can be represented  in terms of Lipschitz continuity. A function $f$ is said to be Lipschitz continuous if there exists a constant $L$ such that for all $x, y$ in its domain:
+\begin{equation}
+    ||f(x)-f(y)|| \leq L ||x-y||.
+\end{equation}
+we interpret the random projection function $A$ as a map from $\mathbb{R}^d$ to $\mathbb{R}^k$. The Johnson-Lindenstrauss Lemma asserts that, with high probability, the projection A behaves like a Lipschitz function with a Lipschitz constant close to 1, meaning that the projection distorts distances only by a small factor.
+
+A random projection matrix $A$ satisfies a form of Lipschitz continuity because the distances between any two points after projection are close to the original distances. Specifically, for two points $x_i, x_j \in\mathbb{R}^d$, we have:
+\begin{equation}
+    (1-\epsilon)||x_i - x_j||^{2}\leq
+    ||Ax_i - Ax_j||^{2}\leq
+    (1+\epsilon)||x_i - x_j||^{2}
+\end{equation}
+with high probability. This property reflects that the projection is almost distance-preserving, making the projection Lipschitz continuous with the constant of continuity close to 1.
+
+Lipschitz continuity ensures that the projection of the points does not ``stretch'' or "collapse" the distances too much. For a function to be Lipschitz continuous, it must not have large variations in its values with respect to small changes in its input. In the case of the JL Lemma, the random projection $A$ ensures that the distances between points $x_i$ and $x_j$ do not change by more than a factor of $(1 \pm \epsilon)$, which implies that the projection is a Lipschitz map. This property is crucial for the Johnson-Lindenstrauss, as it guarantees that the distances between points are preserved within the desired error bound with high probability.
+
+\subsubsection{Concentration of Measure and Lipschitz Continuity}
+
+The concentration of measure phenomenon is directly related to the Lipschitz continuity of random projections. As the dimension $d$ increases, the geometry of the high-dimensional space becomes such that most of the volume is concentrated in a thin shell, and the random projections "collapse" the space in a controlled way. This collapse is closely tied to the fact that random projections are, with high probability, Lipschitz continuous. In this sense, the concentration of measure provides the underlying geometric justification for the Johnson-Lindenstrauss Lemma, while Lipschitz continuity provides the mathematical structure that guarantees the distance-preserving property of random projections.
+
+In high-dimensional Euclidean spaces, random projections preserve distances up to a small factor because the projection operator behaves as a Lipschitz map with a constant close to 1. As the dimension increases, the variance of the projection error decreases, and the projection becomes increasingly stable. This is a direct consequence of the concentration of measure, which ensures that, for most points, their projections are nearly identical to the original points in terms of pairwise distances.
+
+\subsection{Concentration Inequalities} [15][2]
+
+In the next chapter, we prove the Johnson-Lindenstrauss Lemma. The Key tools we use are the concentration inequalities and the Chernoff bound. These tools allow us to quantify the deviation of the projected distances from their original values.
+
+\subsubsection{Markov's Inequality}
+
+Markov’s Inequality is a fundamental result that provides an upper bound on the probability that a non-negative random variable deviates significantly from its mean.
+
+\begin{theorem}
+Let $X$ be a non-negative random variable with finite mean $\mathbb{E}[X]$. Then, for all $c>0$, we have:
+\begin{equation}
+\mathbb{P}(X\geq c)\leq\frac{\mathbb{E}[X]}{c}.   
+\end{equation}
+\end{theorem}
+\begin{proof}
+[15] For an event A, let $\mathbf{1}(A)$ denote its indicator. In other words, $\mathbf{1}(A)$ is a random variable defined as $\mathbf{1}(A)(\omega) = 1$ if $\omega\in A$ and $\mathbf{1}(A)(\omega) = 0$ if $\omega\notin A$. Fix $c>0$. We have
+\begin{equation}
+    \mathbb{E}[X] \geq \mathbb{E}[X\mathbf{1}(X\geq c)]
+    \geq \mathbb{E}[c\mathbf{1}(X\geq c)] = 
+    c\mathbb{P}(X\geq c).
+\end{equation}
+Re-arranging this gives us Markov's inequality.
+\end{proof}
+
+\subsubsection{Chernoff Bound}
+
+The general Chernoff bound for a random variable $X$ is attained by applying Markov's inequality to $e^{\theta X}$. For positive $\theta$ this gives a bound of the right tail of X in terms of its moment-generating function $M(t) = $
+
+[15] Let $X$ be a random variable, not necessarily non-negative, and suppose that its moment-generating function $\mathbb{E}[e^{\theta X}]$  is finite mean $\mu$ and finite variance $\sigma^2$. Then, for all $c>0$, we get
+\begin{equation}
+\begin{split}
+    \mathbb{P}(X\geq c) \leq \inf_{\theta>0} e^{-\theta c}\mathbb{E}[e^{\theta X}],\\
+    \mathbb{P}(X\leq c) \leq \inf_{\theta<0} e^{-\theta c}\mathbb{E}[e^{\theta X}]
+\end{split}
+\end{equation}
+The result can also be easily extended to sums of $iid$ random variables. Let $X_1,...,X_n$ be $iid$ and let $\phi(\theta) = \mathbb{E}[e^\theta X_1]$. Then, for all $c\in\mathbb{R}$, we have
+\begin{equation}
+    \begin{split}
+    \mathbb{P}(\sum_{i=1}^{n}X_i\geq nc) \leq \inf_{\theta>0} e^{-n\theta c}\mathbb{E}[e^{\theta X}]^n,\\
+    \mathbb{P}(\sum_{i=1}^{n}X_i\leq nc) \leq \inf_{\theta<0} e^{-n\theta c}\mathbb{E}[e^{\theta X}]^n
+    \end{split}
+\end{equation}
+
+\section{Proof of the Johnson-Lindenstrauss Lemma}
+Dimensionality reduction is crucial for high-dimensional datasets, where the cost of processing data can scale drastically with each additional dimension. The Johnson-Lindenstrauss lemma provides a theoretical foundation for efficiently embedding high-dimensional data into a lower-dimensional space while preserving the distances between points to a high degree of accuracy. This section will break down the elementary proof and analyse the importance of its key results.
+
+\subsection{The Johnson-Lindenstrauss Theorem} [1][2][22]
+
+The original proof of the Johnson-Lindenstrauss (JL) lemma took a probabilistic approach, showing that by projecting an $n$-point subset of high-dimensional space onto a random subspace of dimension $O(\log n/\epsilon^2)$, the pairwise distances between points would be preserved within a factor of $(1\pm\epsilon)$ with high probability. This foundational result relied on the probabilistic properties of random projections.
+
+In this report, we present an elementary proof of the JL lemma, leveraging basic probabilistic techniques to achieve the same result. Our approach is derived from the work of Sanjoy Dasgupta and Anupam Gupta - [1]. Subsequent contributions by researchers such as Indyk and Motwani - [18], Arriaga and Vempala - [9], and Achlioptas - [8] have provided similar proofs using simple randomised algorithms. Through this elementary approach, we demonstrate how random projections can effectively reduce dimensionality while maintaining the crucial pairwise distance relationships in high-dimensional datasets.
+
+The main result of this paper is the following:
+\begin{theorem}For any $\epsilon\in(0,1)$ and any $n\in\mathbb{Z}$, let $k$ be a positive integer such that
+\begin{equation}
+    k \ge 4(\epsilon^{2}/2 - \epsilon^{3}/3)^{-1} \ln(n).
+\end{equation}
+Then for any set V of n points in $\mathbb{R}^d$, there is a map $f:\mathbb{R}^{d}\rightarrow\mathbb{R}^{k}$ such the for all $u,v\in V$,
+\begin{equation}
+    (1-\epsilon)||u-v||^{2}\leq
+    ||f(u) - f(v)||^{2}\leq
+    (1+\epsilon)||u-v||^{2}
+\end{equation}
+Furthermore, this map can be found in randomised polynomial time.
+\end{theorem}
+\begin{proof}{Theorem 3.1}
+    Let $A\in\mathbb{R}^{k\times d}$ matrix where each element $A_{ij}$ is and $iid$ random variable chosen from $\mathcal{N}(0, 1/k)$. We define the mapping $f(x) = Ax$ which projects $x$ to $\mathbb{R}^k$.
+
+    Fixing $x, y\in\mathbb{R}^d$. We show that with high probability
+    \[
+    ||f(x)-f(y)|| = ||Ax-Ay|| \in [(1 - \epsilon)||x-y||, (1 + \epsilon)||x-y||]
+    \]
+    such that it can tolerate a union bound over the, at most, $n^2$ pairs $x,y$. Using the fact that the Gaussian distribution is spherically symmetric, without loss of generality we can say
+    \[
+    x-y = ||x-y||e_1
+    \]
+    where $e_1 = (1, 0, 0,...,0)^\top$. Our new goal is the following. We will assume $x-y$ is parallel to $e_1$, that is, $x-y$ has only one non-zero coordinate $x_1-y_1 = ||x-y||$. Given our random matrix $A$ which we multiply to $x-y$. We still want to show the statement above, however, in this new setting
+    \[
+    ||Ax-Ay|| \in [(1 - \epsilon)||x-y||, (1 + \epsilon)||x-y||]
+    \]
+    \[
+    \Leftrightarrow ||Y|| \in [1+\epsilon, 1-\epsilon]
+    \]
+    where $Y$ is the first column of $A$ and thus its entries are $\mathcal{N}(0, 1/k)$.
+
+    \begin{lemma}
+        Let $Z_1,...,Z_k$ be $iid$ random variables chosen from $\mathcal{N}(0, 1)$. By Chernoff's bound, we have
+        \[
+        \mathbb{P}\left(\sum_{i=1}^{k} Z_i^2 \geq (1\pm\epsilon)k\right) \leq
+        e^{-k\epsilon^2/8}.
+        \]
+    \end{lemma}
+    For now, we will assume this to be true. Continuing with the proof, we have
+    \[
+    \mathbb{P}(||Y|| \geq 1+\epsilon) = \mathbb{P}(||Y||^2 \geq (1+\epsilon)^2)\\
+    \]
+    \[
+    \leq \mathbb{P}(||Y||^2 \geq (1+\epsilon)k)\\
+    \]
+    \[
+    =\mathbb{P}(\sum_{i=1}^{k} Z_i^2 \geq (1\pm\epsilon)k) \leq
+        e^{-k\epsilon^2/8}\quad (\text{by Lemma 3.2})
+    \]
+    which gives us
+    \[
+    \mathbb{P}(||Ax-Ay|| \geq (1+\epsilon)||x-y||) \leq e^{-k\epsilon^2/8}
+    \]
+    Now we can union bound over all possible pairs of points which gives
+    \[
+    \mathbb{P}(\exists x, y\in V, ||Ax-Ay|| \geq (1+\epsilon)||x-y||)
+    \]
+    \[
+     \leq n^2 e^{-k\epsilon^2/8}\leq \frac{1}{n^2}
+    \]
+
+    Given we choose $k = O(\log n/\epsilon^2)$. Similarly, this can also be shown for the case $||Ax-Ay|| \leq (1-\epsilon)||x-y||$.
+\end{proof}
+
+\subsection{Proof of Lemma}[1][2][22]
+\begin{proof}[Lemma 3.2.]
+For any random variable $X\sim\mathcal{N}(0, 1)$, the moment-generating function of $X^2$ is given by:
+\[
+\mathbb{E}[e^{tX^2}] = \int_{-\infty}^{\infty}e^{tx^2} \frac{1}{\sqrt{2\pi}}e^{-\frac{x^2}{2}}dx
+\]
+where $\frac{1}{\sqrt{2\pi}}e^{-\frac{x^2}{2}}$ is the probability density function of a $\mathcal{N}(0, 1)$ distribution. With some algebraic manipulation, we get 
+\[
+\mathbb{E}[e^{tX^2}] = \int_{-\infty}^{\infty}\exp((t-\frac{1}{2})x^2)\frac{1}{\sqrt{2\pi}}dx.
+\]
+The integral is now of the form of the Gaussian integral
+\[
+\int_{-\infty}^{\infty} e^{-sx^2}dx = \sqrt{\frac{\pi}{s}}.
+\]
+In this case, we have $s = \frac{1}{2} - t$, so the integral evaluates to:
+\[
+\mathbb{E}[e^{tX^2}]  = \frac{1}{\sqrt{1-2t}}, \text{ for } -\infty<t<\frac{1}{2}.
+\]
+For $Z^2$, we have
+\[
+\mathbb{E}[e^{tZ^2}] = 
+\prod_{i=1}^{k}\mathbb{E}[e^{tZ_i^2}] = 
+\left(\frac{1}{1-2t}\right)^{k/2}.
+\]
+To bound the probability, we use Chernoff's bound:
+\[
+\mathbb{P}(e^{tZ^2}\geq e^{(1+\epsilon)tk}) \leq \inf_{t>0}
+\frac{\mathbb{E}[e^{tZ^2}]}{e^{(1+\epsilon)tk}}\quad  (\text{by Markov's Ineq})
+\]
+\[
+= \left(\frac{1}{1-2t}\right)^{k/2} e^{-(1+\epsilon)tk}
+\leq \exp\left(k\left(\frac{1}{2}\ln\frac{1}{1-2t} - t(1+\epsilon)\right)\right)
+\]
+\[
+\leq \exp(k(2t^2-\epsilon t)).
+\]
+Choosing $t = \frac{\epsilon}{4}$, we have
+\[
+\mathbb{P}(e^{tZ^2}\geq e^{(1+\epsilon)tk}) \leq
+\exp\left(-\frac{k\epsilon^2}{8}\right).
+\]
+Similarly, we get the same bound on the probability $e^{tZ^2}\leq e^{(1-\epsilon)tk}$.
+\end{proof}
+
+
+
+
+\section{Applications: Overview}
+
+Dimensionality reduction is a crucial step for managing high-dimensional data while still preserving the important features. Below, we explore its applications in image processing.
+
+\subsection{High-Dimensional Data in Image Processing} [21][22]
+
+Image data is naturally high-dimensional, with each pixel and colour channel contributing unique information. For example, a high-resolution 1024 x 1024 RGB image has over 3 million features (1024 x 1024 x 3). This level of detail is important for tasks like medical imaging and object detection, where capturing small nuances can make a big difference. However, handling such large amounts of data can be demanding in terms of computation. Dimensionality reduction helps by simplifying the data, speeding up processing, and lowering memory usage while keeping the key information intact.
+
+Applications like object detection using datasets such as COCO involve images with complex scenes containing multiple objects. Each object contributes unique features like colour, texture, and shape. While these high-dimensional representations are rich in detail, they come at the cost of high computational load. Dimensionality reduction helps simplify these data representations, making analysis faster and more efficient.
+
+\subsection{K-Nearest Neighbours (K-NN) for Image Classification} [18]
+
+K-NN is a simple and effective algorithm for image classification, used for tasks like face recognition and object detection. It works by storing labelled images in a high-dimensional space and finding the "K" nearest neighbours of a new image using a distance measure, such as Euclidean distance. However, in high-dimensional spaces, K-NN’s performance can suffer due to the "curse of dimensionality," which makes distances less meaningful and computations more intensive.
+
+To tackle this issue, dimensionality reduction techniques such as random projections are applied. These methods create a lower-dimensional space that still captures the main structure of the data, improving the speed and accuracy of K-NN and similar algorithms. For instance, in face recognition, reducing the dimensionality of facial feature spaces ensures that the relative distances between data points remain intact, enabling effective and efficient classification.
+
+\subsection{The Role of Random Projections in Image Data}
+
+Random projections are a powerful and efficient way to reduce the dimensionality of high-dimensional data. They work by projecting data onto a matrix filled with randomly generated weights, maintaining the approximate distances between data points. This makes them particularly useful for tasks like clustering and classification, where preserving the relationships between data points is important.
+
+For example, high-dimensional image data from a 256 x 256 x 3 resolution (over 196,000 features) can be projected into a lower-dimensional space while still retaining essential structures needed for analysis. This reduces memory usage and speeds up processing, making it possible to handle large datasets on less powerful hardware. Random projections are an invaluable tool for modern image processing techniques, enabling scalable analysis and helping prevent overfitting in machine learning models.
+
+\section{Dimensionality Reduction: Techniques, and Performance Evaluation}
+
+Dimensionality reduction plays a big role in handling high-dimensional datasets. The goal is to reduce the number of features (or dimensions) while retaining the underlying structure of the data, making it more manageable for computational tasks such as clustering, classification, or nearest-neighbour search. Several techniques have been developed to achieve dimensionality reduction, each with its own strengths and weaknesses. \textbf{Principal Component Analysis (PCA)}, \textbf{Singular Value Decomposition (SVD)} much like Random projections, are widely adopted techniques. In this section, we will introduce these processes and compare their performance on different datasets.
+
+\subsection{Principal Component Analysis (PCA)}
+
+PCA is a technique that transforms a dataset into a set of orthogonal (uncorrelated) axes called \textbf{principal components}. These axes are ordered by the variance of the data along them so that the first principal component captures the maximum variance, the second captures the next most, and so on. PCA is especially useful when we want to reduce the dimensionality of the data while preserving as much variance as possible.
+
+Let $X$ be an $n\times d$ matrix representing the dataset of $n$ samples and $d$ features. The implementation of this algorithm is as follows:
+
+\begin{enumerate}
+    \item  Let $\mu=(\mu_1,...,\mu_d)$  be the $1\times d$ vector containing the mean of each feature, where
+\begin{equation}
+    \mu_i = \frac{1}{n}\sum_{i=1}^{n}X_{i,j}
+\end{equation}
+for each feature $j=1,...,d$. Define $\bar{X}$ ad the centred matrix such that each row $\bar{X}_i$ is obtained by subtracting the mean vector $\mu$ from the corresponding row $\bar{X}_i$
+\begin{equation}
+    \bar{X}_i = X_i - \mu.
+\end{equation}
+This ensures that each feature in $X^{\prime}$ has zero mean.
+\item Next, we compute the covariance matrix $C$ of the centred data;
+\begin{equation}
+    C = \frac{1}{n-1}\bar{X}^\top\bar{X}.
+\end{equation}
+This matrix captures the pairwise relationships (covariances) between the features. Each element $C_{i,j}$ of the covariance matrix is the covariance between $i$ and $j$.
+\item Solving the following:
+\begin{equation}
+    C\upsilon_i = \lambda_i\upsilon_i
+\end{equation}
+where $\upsilon_i$ is the $i^{th}$ eigenvector, and $\lambda_i$ is the corresponding eigenvalue. The eigenvectors represent the directions of maximum variance, and the eigenvalues represent the amount of variance in the direction of each eigenvector.
+\item The eigenvalues are sorted in decreasing order, and the eigenvectors associated with the largest eigenvalues are selected as the principal components. These principal components represent the directions in which the data exhibits the most variance.
+\item Let $k\leq d$. To reduce the dimensionality, we select the top $k$ largest eigenvalues, and form a $d\times k$ matrix $Z_k$ from the corresponding eigenvectors. We project the centred data onto the first $k$ principle components: 
+\begin{equation}
+    X^{\prime} = \bar{X}Z_k
+\end{equation}
+where $X^{\prime}\in\mathbb{R}^{n\times k}$.
+\end{enumerate}
+
+Principal Component Analysis (PCA) is a dimensionality reduction technique that transforms data into a linear projection map containing the principal components. These components are ordered by the amount of variance they capture in the data, with the first principal component capturing the most variance and each subsequent component capturing progressively less.  PCA involves centring the data, computing the covariance matrix, and performing eigenvalue decomposition to identify the principal components. By projecting the data onto a reduced set of top principal components, PCA reduces dimensionality while preserving as much relevant information (variance) as possible. This method is particularly useful for simplifying data, reducing noise, and visualising high-dimensional datasets.
+
+\subsection{Singular Value Decomposition (SVD)} [16]
+
+\textbf{Singular Value Decomposition (SVD)} factorises a matrix $X$ into three components $U,\Sigma$, and $V^\top$. The singular values in $\Sigma$ represents the magnitude of the variance, while the columns of $U$ and $V$ capture the directions of the variance, analogous to the principal components in PCA. However, unlike PCA, SVD does not require the data to be centred around the mean before decomposition, making it more flexible.
+
+\begin{itemize}
+    \item $U\in\mathbb{R}^{n\times n}$ is a matrix that is comprised of $d$ orthonormal eigenvectors (left singular vectors) corresponding with the $n$ largest eigenvalues of $XX^\top$.
+    \item $\Sigma\in\mathbb{R}^{n\times d}$ is a diagonal matrix whose diagonal elements are the non-negative square roots of the eigenvalues of $X^\top X$ also known as singular values where we assume. $\sigma_1\geq\sigma_2\geq...\geq\sigma_d\geq 0$.
+    \item $V\in\mathbb{R}^{d\times d}$ is a matrix consisting of the orthonormal eigenvectors (right singular vectors) of $X^\top X$.
+\end{itemize}
+If the $rank(X) = r$, $\sigma_{r+1}=\sigma_{r+2}=...=\sigma_d=0$
+
+\subsubsection{Dimension Reduction with SVD}
+\begin{enumerate}
+    \item We must first compute the eigenvalues and eigenvectors of $XX^\top$ and $X^\top X$ to obtain the left and right singular vectors in the columns of $U$ and $V$ respectively.
+    \item The square root of the eigenvalues from either $X^\top X$ or $XX^\top$ will give the singular values. We construct $\Sigma$ by arranging the singular values in descending order along the diagonal. $\Sigma = diag\{\sigma_1, \sigma_2,...,\sigma_d\}$, where $\sigma_1\geq\sigma_2\geq...\geq\sigma_d\geq 0$.
+    \item To reduce the dimensionality of the data, we can truncate the decomposition by keeping only the $k\leq r$ largest singular values and their corresponding vectors. This gives the \textbf{rank-k approximation:}
+\begin{equation}
+    X_k = U_k\Sigma_kV_k^\top
+\end{equation}
+Where $U_k,\Sigma_k,V_k^\top$  are truncated versions of the original matrices, only keeping the first $k$ columns/rows.
+\end{enumerate}
+\begin{center}
+\begin{tabular}{|p{0.15\linewidth}|p{0.37\linewidth}|p{0.37\linewidth}|} 
+  \hline
+  Process & Strengths & Weaknesses \\ 
+  \hline
+  PCA & $\bullet$ Provide an optimal linear projection to preserve variance. \newline
+       $\bullet$ Can significantly reduce dimensionality while retaining most of the information. & 
+       $\bullet$ Assumes linearity of data. \newline
+       $\bullet$ Computationally expensive for large datasets. \newline
+       $\bullet$ Easily interpretable. \\ 
+  \hline
+  SVD & $\bullet$ Works on any matrix, including non-centred or sparse datasets. \newline
+       $\bullet$ Provides optimal low-rank approximation. & 
+       $\bullet$ High computational cost for large matrices. \newline
+       $\bullet$ Does not directly preserve pairwise distances between points. \newline
+       $\bullet$ Easily interpretable. \\ 
+  \hline
+  Random Projections & $\bullet$ Simple, fast, and computationally efficient for high-dimensional data. \newline
+  $\bullet$ Guarantees approximate distance preservation. & $\bullet$ No guarantee that important features (e.g., those with the highest variance) are preserved. \newline
+                      $\bullet$ Difficult to interpret. \\ 
+  \hline
+\end{tabular}
+\end{center}
+
+
+\subsection{Performance Evaluation}
+
+To objectively compare the effectiveness and efficiency of the dimensional reduction techniques (Random Projection, SVD, and PCA) we performed a series of experiments using a randomised dataset. The primary metrics of interest for this evaluation are \textbf{reconstruction error} and \textbf{runtime}.
+
+\begin{itemize}
+    \item Reconstruction error measures the difference between the original data and the data after its reduction and subsequent reconstruction. A lower reconstruction error indicates that the dimensional reduction technique has preserved more of the original data's structure.
+    \item Runtime measures the computational time required to perform the dimensional reduction and reconstruction. This is essential for understanding the scalability of the algorithms, particularly when dealing with large datasets.
+\end{itemize}
+The Python code, located in the appendix [24], was implemented to test the performance of these techniques, ensuring that results are averaged over multiple trials for consistency. By examining both the accuracy (via reconstruction error) and computational cost (via runtime), we provide a comprehensive comparison of how each method performs in practice.
+
+\textbf{Test Data:}
+\begin{table}[h!]
+\centering
+\begin{tabular}{|>{\centering\arraybackslash}p{0.3\linewidth}|>{\centering\arraybackslash}p{0.3\linewidth}|>{\centering\arraybackslash}p{0.3\linewidth}|}
+\hline
+\textbf{Method} & \textbf{Average Reconstruction Error} & \textbf{Average Runtime (seconds)} \\
+\hline
+PCA & 0.3621 & 0.0126 \\
+SVD & 0.3546 & 0.0086 \\
+Random Projection & 0.5069 & 0.0030 \\
+\hline
+\end{tabular}
+\caption{Reconstruction Errors and Runtimes for Random Projections, PCA, and SVD (Averaged over 100 Trials)}
+\end{table}
+Visualisation of results can be found in the appendix. [25]
+
+\subsubsection{PCA}
+\textbf{Expected Results}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error}: We expect PCA to perform well in terms of reconstruction error, as it aims to retain the maximum variance in the data. PCA finds the directions (principal components) of highest variance, and the most significant components should capture most of the relevant structure of the data.
+    \item \textbf{Runtime}: PCA is generally more computationally expensive than Random Projection but less so than SVD. The computational complexity of PCA is typically $O(n^2p)$ [23] where $n$ is the number of samples and $p$ is the number of features.
+\end{itemize}
+\textbf{Observations}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error:} This is consistent with expectations for PCA. It indicates a relatively good preservation of the data structure, but not perfect (given that some loss is always involved in dimensional reduction).
+    \item \textbf{Runtime:} This runtime is in line with expectations for PCA. It is moderate compared to other methods like Random Projection, as PCA requires calculating the covariance matrix and performing eigen-decomposition (which can be computationally intensive for large datasets but manageable for small-to-medium-sized ones).
+\end{itemize}
+
+\subsubsection{SVD}
+
+\textbf{Expected Results}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error:} Since SVD is closely related to PCA, we would expect the reconstruction error to be comparable to or slightly better than PCA, especially since SVD works directly with the data matrix.
+    \item \textbf{Runtime:} The computational cost of SVD is generally higher than PCA, as it involves factorising the matrix into three matrices $(U, \Sigma, V)$. The runtime for SVD typically scales as $O(mn^2)$ [23] where $m$ is the number of samples and $n$ the number of features.
+
+\end{itemize}
+\textbf{Observations}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error:} SVD performed slightly better than PCA in terms of reconstruction error, which is in line with expectations. Since SVD involves direct matrix factorisation (as opposed to PCA’s eigen-decomposition), it can sometimes result in slightly more accurate dimensionality reduction, especially for certain types of datasets.
+    \item \textbf{Runtime:} Due to the dimensions of the dataset given, this was to be expected. An improvement we could implement would be to test these processes on a various datasets ranging in dimensions. This would give us a better perspective on which method works best for which datasets and their scalability.
+\end{itemize}
+
+
+\subsubsection{Random Projection}
+
+\textbf{Expected Results}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error}: Random Projection is known to have \textbf{higher reconstruction error} than PCA and SVD. This is because RP uses a random transformation that doesn't specifically aim to preserve variance. Instead, it guarantees that pairwise distances between data points are approximately preserved in lower dimensions, but at the cost of less precise reconstruction of the original data.
+    \item \textbf{Runtime}: Random Projection is expected to be \textbf{the fastest method} among the three. This is because it relies on multiplying the data by a random matrix, a relatively simple and computationally cheap operation compared to PCA and SVD, which involve more complex matrix decompositions.
+\end{itemize}
+\textbf{Observations}:
+
+\begin{itemize}
+    \item \textbf{Reconstruction Error:} The reconstruction error for Random Projection is notably higher than both PCA and SVD, which aligns with expectations. Random Projection’s error tends to be higher because it’s designed for speed and does not specifically focus on maintaining the variance in the data.
+    \item \textbf{Runtime:} As expected, Random Projection is by far the fastest method in terms of runtime. This is consistent with the theoretical analysis, as Random Projection involves matrix multiplication with a random matrix, which is much less computationally intensive than eigen-decomposition or matrix factorisation.
+\end{itemize}
+
+
+\subsubsection{Trade-off Analysis}
+
+\begin{itemize}
+    \item PCA and SVD both show low reconstruction errors but have a moderate runtime for the dataset. The difference in performance is small, with SVD being marginally better. However, SVD’s runtime is still fast enough to be competitive, making it a good choice for applications where accuracy is more important than speed.
+    \item Random Projection shows the highest reconstruction error but also offers the fastest runtime. This is a typical trade-off: while Random Projection is computationally efficient, it sacrifices some of the accuracy in the reduced representation. If runtime is crucial and some loss in accuracy is acceptable, Random Projection is a viable choice.
+\end{itemize}
+\newpage
+\section{Conclusion}
+This report examined the Johnson-Lindenstrauss Lemma(JL Lemma), a fundamental technique for dimensionality reduction in high-dimensional data. The Johnson-Lindenstrauss Lemma offers a powerful solution to the "curse of dimensionality" by enabling the projection of high-dimensional data into a significantly lower-dimensional space while approximately preserving pairwise distances. Through its non-adaptive, probabilistic approach, the lemma provides embeddings that maintain the geometric structure of data with high probability, making it especially valuable in fields such as machine learning, data science, and image processing.
+
+We began by formally stating the JL Lemma and exploring its importance in data science. The elementary proof presented emphasised the probabilistic techniques, including concentration inequalities, which ensure that distances are preserved within a controlled distortion factor. The applications section illustrated the lemma's practical impact, demonstrating how it supports efficient processing of large datasets, reduces storage requirements, and facilitates tasks such as approximate nearest-neighbour search, data compression, and high-dimensional image analysis.
+
+Despite its advantages, the Johnson-Lindenstrauss Lemma has limitations. The randomness inherent in its embeddings can lead to variability in distance preservation, and there are trade-offs between dimensionality reduction and the accuracy of preserved distances. Nonetheless, the JL Lemma remains a scalable and effective tool, often outperforming more complex techniques such as Principal Component Analysis (PCA) and Singular Value Decomposition (SVD) for certain high-dimensional applications.
+
+In conclusion, the JL Lemma bridges theory and practice, offering a robust framework for dimensionality reduction with minimal distortion. Its versatility and computational efficiency continue to drive advancements in data science and machine learning, providing an essential tool for managing the challenges of high-dimensional data. Future research may focus on improving the balance between dimensionality reduction and distance preservation, potentially exploring deterministic alternatives or adaptations to specific application needs.
+
+
+
+
+\newpage
+\section{References}
+[1] Sanjoy Dasgupta \& Anupam Gupta, December 2001. `Elementary Proof of a Theorem of Johnson and Lindenstrauss.' \url{https://cseweb.ucsd.edu/~dasgupta/papers/jl.pdf}
+
+[2] Stehane Boucheron \& Gabor Lugosi \& Pascal Massart, 2012. `Concentration inequalities A nonasymptotic theory of independence.'
+\url{https://www.hse.ru/data/2016/11/24/1113029206/Concentration%20inequalities.pdf}
+
+[3] Foundations of Machine Learning Section 12 Dimensionality Reduction Ali Basirat, Fredrik Wahlberg, and Tomas Wilkinson 
+
+[4] Principal component analysis: A beginner's guide - I. Introduction and application
+
+[5] Clustering datasets with singular value decomposition
+
+[6] Machine Learning with Scikit-Learn, Keras, and TensorFlow
+
+[7] TR Dimensionality Reduction Review 2009
+
+[8] D. Achlioptas, Database friendly random projections, Proc 20th ACM Symp Principles of Database Systems, Santa Barbara, CA, 2001, 274–281.
+
+[9] R. I. Arriaga and S. Vempala, An algorithmic theory of learning: Robust concepts and random projection, Proc 40th Annu IEEE Symp Foundations of Computer Science, New York, NY, 1999, pp. 616–623.
+
+[10] P. Frankl and H. Maehara, The Johnson-Lindenstrauss lemma and the sphericity of some graphs, J Combin Theory Ser B 44(3) (1988), 355–362.
+
+[11] P. Frankl and H. Maehara, Some geometric applications of the beta distribution, Ann Inst Stat Math 42(3) (1990), 463–474.
+
+[12] N. Linial, F. London, and Y. Rabinovich, The geometry of graphs and some of its algorithmic applications, Combinatorica 15(2) (1995), 215–245 (preliminary version in 35th Annu Symp Foundations of Computer Science, 1994, pp. 577–591).
+
+[13] Random projection in dimensionality reduction: Applications to image and text data Ella Bingham and Heikki Mannila Laboratory of Computer and Information Science Helsinki University of Technology
+
+[14] High-Dimensional Probability by Roman Vershynin 2018
+
+[15] Multi-armed Bandits, A. J. Ganesh, September 2019
+
+[16] Singular Value Decomposition and Least Squares Solutions" by Gene H. Golub and Charles F. Van Loan (1980)
+
+[17] D. Sivakumar, Algorithmic derandomization using complexity theory, Proc 34th Annu ACM Symp Theory of Computing, Montre´al, Canada, 2002, pp. 619–626.
+
+[18] P. Indyk and R. Motwani, Approximate nearest neighbours: Towards removing the curse of dimensionality, Proc 30th Annu ACM Symp Theory of Computing, Dallas, TX, 1998, pp. 604–613.
+
+[19] \href{https://math.mit.edu/~goemans/18310S15/chernoff-notes.pdf}{Chernoff bounds, and some applications, Michel Goemans}
+
+[20] R. O. Duda, P. E. Hart, and D. G. Stork. Pattern classification. Wiley-Interscience, 2nd edition, 2001.
+
+[21] Ian Goodfellow, Yoshua Bengio, and Aaron Courville. Deep Learning. MIT Press, 2016.
+
+[22] Johnson Lindenstrauss:
+\href{https://www.cs.cmu.edu/~anupamg/advalgos15/lectures/lecture19.pdf}{https://www.cs.cmu.edu/~anupamg/advalgos15/lectures/lecture19.pdf}
+
+%[23] \href{https://www.cs.toronto.edu/~jlucas/teaching/csc411/lectures/lec12_handout.pdf}{https://www.cs.toronto.edu/~jlucas/teaching/csc411/lectures/lec12_handout.pdf}
+\newpage
+
+\section{Appendix}
+
+[24]\textbf{{Python code to test dimension reduction algorithms:}}
+\begin{python}
+import numpy as np
+from sklearn.decomposition import PCA
+from sklearn.random_projection import GaussianRandomProjection
+from sklearn.datasets import make_classification
+from sklearn.metrics import mean_squared_error
+import time
+import matplotlib.pyplot as plt
+import random
+
+random.seed(2024) # Set seed for consistent random projection results
+
+# Set number of trials to average over
+num_trials = 100
+k = 50  # Dimensionality reduction to 50 dimensions
+
+# Store results for averaging
+pca_errors = []
+svd_errors = []
+rp_errors = []
+pca_times = []
+svd_times = []
+rp_times = []
+
+# Run multiple tests
+for _ in range(num_trials):
+    # Generate a dataset with 1000 samples and 100 features
+    X, _ = make_classification(n_samples=1000, n_features=100, random_state=42)
+
+    # PCA Test
+    start_time = time.time()
+    pca = PCA(n_components=k)
+    X_pca = pca.fit_transform(X)
+    X_pca_reconstructed = pca.inverse_transform(X_pca)
+    pca_error = mean_squared_error(X, X_pca_reconstructed)
+    pca_time = time.time() - start_time
+    
+    # SVD Test
+    start_time = time.time()
+    U, S, Vt = np.linalg.svd(X, full_matrices=False)
+    X_svd = np.dot(U[:, :k], np.diag(S[:k])).dot(Vt[:k, :])
+    svd_error = mean_squared_error(X, X_svd)
+    svd_time = time.time() - start_time
+    
+    # Random Projection Test
+    start_time = time.time()
+    rp = GaussianRandomProjection(n_components=k)
+    X_rp = rp.fit_transform(X)
+    X_rp_reconstructed = rp.inverse_transform(X_rp)
+    rp_error = mean_squared_error(X, X_rp_reconstructed)
+    rp_time = time.time() - start_time
+    
+    # Append results
+    pca_errors.append(pca_error)
+    svd_errors.append(svd_error)
+    rp_errors.append(rp_error)
+    pca_times.append(pca_time)
+    svd_times.append(svd_time)
+    rp_times.append(rp_time)
+
+# Calculate the average errors and times
+avg_pca_error = np.mean(pca_errors)
+avg_svd_error = np.mean(svd_errors)
+avg_rp_error = np.mean(rp_errors)
+
+avg_pca_time = np.mean(pca_times)
+avg_svd_time = np.mean(svd_times)
+avg_rp_time = np.mean(rp_times)
+
+# Print the results
+print(f"Average PCA Reconstruction Error: {avg_pca_error:.4f}")
+print(f"Average SVD Reconstruction Error: {avg_svd_error:.4f}")
+print(f"Average Random Projection Reconstruction Error: {avg_rp_error:.4f}\n")
+print(f"Average PCA Runtime: {avg_pca_time:.4f} seconds")
+print(f"Average SVD Runtime: {avg_svd_time:.4f} seconds")
+print(f"Average Random Projection Runtime: {avg_rp_time:.4f} seconds")
+
+# Plot the reconstruction errors for PCA, SVD, and Random Projection
+plt.figure(figsize=(8, 6))
+plt.plot(pca_errors, label="PCA", marker='o')
+plt.plot(svd_errors, label="SVD", marker='o')
+plt.plot(rp_errors, label="Random Projection", marker='o')
+plt.title('Reconstruction Errors for PCA, SVD, and Random Projection')
+plt.xlabel('Trial Number')
+plt.ylabel('Reconstruction Error')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# Plot the runtimes for Random Projection, PCA and SVD
+plt.figure(figsize=(8, 6))
+plt.plot(pca_times, label="PCA", marker='o')
+plt.plot(svd_times, label="SVD", marker='o')
+plt.plot(rp_times, label="Random Projection", marker='o')
+plt.title('Runtimes for PCA, SVD, and Random Projection')
+plt.xlabel('Trial Number')
+plt.ylabel('Runtime (seconds)')
+plt.legend()
+plt.grid(True)
+plt.show()
+\end{python}
+[25]\textbf{Graphical visualisation of test data from the code above:}
+\begin{figure}[!tbp]
+    \includegraphics[width=\textwidth]{Plots/reconstruction_errors.png}
+    \caption{Reconstruction Errors for PCA, SVD, and Random Projection across Trials.}
+\end{figure}
+\newpage
+\begin{figure}[!tbp]
+    \includegraphics[width=\textwidth]{Plots/runtimes.png.png}
+    \caption{Runtimes for PCA, SVD, and Random Projection across Trials.}
+\end{figure}
+
+\section{Contributions}
+
+\begin{itemize}
+    \item \textbf{Takunda Chininga:} Takunda made significant contributions by authoring Sections: Abstract, 1, 2, 3, 5, and the Appendix. While Sections 2 and 3 were initially drafted by Litian Liu and Zachary Lee, Takunda found the initial drafts not to his admittedly higher standards and with limited time thought it best to completely rewrite these sections. Takunda maintained clear communication throughout the project and consistently tried to organise and involve the other group members. Although some late changes were made to task assignments, these adjustments would have occurred much earlier had there been greater engagement from the other members.
+    \item \textbf{Zachary Lee:} Zachary contributed to Sections 3 and 6. However, his input on Section 3 was revised significantly by Takunda for better depth. Zachary's overall participation in the meetings and the group’s WhatsApp discussions was limited, potentially due to challenges in communication, but regardless proactive efforts were not made.
+    \item \textbf{Litian Liu:} Litian initially worked on Sections 2 and 4. Similar to Zachary’s case, Section 2 required substantial revisions, which were ultimately done by Takunda. Litian’s participation in group meetings was minimal, as he attended only once during the week of the deadline. Engagement on the WhatsApp group was also sparse, potentially influenced by a language barrier, which limited effective collaboration. Despite these obstacles, efforts were made by Litian during the final week of the project when prompted.
+\end{itemize}
+\textbf{Overall Contribution Analysis:} The primary work on drafting, revising, and completing the report was made by Takunda Chininga, who took on extensive responsibilities to ensure the report’s quality. Both Zachary Lee and Litian Liu made initial contributions but demonstrated much lower engagement and involvement in both collaborative discussions and meetings. While language barriers may have played a role in their participation, more proactive efforts could have been made earlier in the process.
+
+\end{document}
+
+
+
